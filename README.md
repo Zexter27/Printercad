@@ -16,6 +16,19 @@ npm run build
 npm run preview
 ```
 
+## Docker y Render
+
+La imagen compila el sitio y lo sirve con Nginx; el servidor respeta la variable `PORT` que configura Render y admite rutas SPA.
+
+Para probarla localmente:
+
+```bash
+docker build -t printercad .
+docker run --rm -p 10000:10000 -e PORT=10000 printercad
+```
+
+En Render, crea un servicio web de tipo **Docker** desde este repositorio. Render detectará el `Dockerfile` de la raíz y proporcionará el puerto de escucha mediante `PORT`.
+
 ## Contenido comercial
 
 Los datos centrales de WhatsApp, dirección y horarios están en `src/data/business.ts`.
