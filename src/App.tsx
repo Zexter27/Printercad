@@ -20,8 +20,8 @@ import { business, services } from './data/business'
 gsap.registerPlugin(ScrollTrigger)
 
 const navItems = [
-  ['Formatos', 'formatos'],
   ['Servicios', 'servicios'],
+  ['Formatos', 'formatos'],
   ['Trabajos', 'trabajos'],
   ['Nosotros', 'nosotros'],
 ] as const
