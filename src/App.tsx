@@ -20,11 +20,17 @@ import { business, services } from './data/business'
 gsap.registerPlugin(ScrollTrigger)
 
 const navItems = [
-  ['Inicio', 'inicio'],
+  ['Formatos', 'formatos'],
   ['Servicios', 'servicios'],
   ['Trabajos', 'trabajos'],
   ['Nosotros', 'nosotros'],
 ] as const
+
+const formatTopics = [
+  'Tamaños de impresión',
+  'Escalas disponibles',
+  'Precios y cotizaciones',
+]
 
 const galleryItems = [
   { src: '/gallery/hp-designjet-t250.jpeg', alt: 'Plotter HP DesignJet T250 en PRINTERCAD', caption: 'HP DesignJet T250' },
@@ -34,10 +40,10 @@ const galleryItems = [
 ]
 
 const experienceItems = [
-  { title: 'Cerca de 20 años', caption: 'de experiencia', Icon: Clock3 },
-  { title: 'Arquitectura e ingeniería', caption: 'servicios para profesionales', Icon: Building2 },
-  { title: 'Asesoría personalizada', caption: 'atención de persona a persona', Icon: MessageCircle },
-  { title: 'Precisión técnica', caption: 'en cada impresión y detalle', Icon: Ruler },
+  { title: 'Casi 20 años', caption: 'acompañando proyectos en Mocoa', Icon: Clock3 },
+  { title: 'Planos que se leen', caption: 'arquitectura, ingeniería y topografía', Icon: Building2 },
+  { title: 'Te orientamos antes de imprimir', caption: 'formato, escala y preparación del archivo', Icon: MessageCircle },
+  { title: 'Medidas y líneas precisas', caption: 'cada detalle importa', Icon: Ruler },
 ]
 
 const copyrightYear = new Date().getFullYear()
@@ -135,6 +141,22 @@ function App() {
           </div>
         </section>
 
+        <section className="section formats-section" id="formatos">
+          <div className="formats-content">
+            <div className="section-heading formats-heading reveal">
+              <h2>Formatos, escalas y precios</h2>
+            </div>
+            <div className="format-cards">
+              {formatTopics.map((topic) => (
+                <article className="format-card reveal" key={topic}>
+                  <span>Próximamente</span>
+                  <h3>{topic}</h3>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+
         <section className="section work-section" id="trabajos">
           <div className="section-heading reveal">
             <h2>Precisión en cada impresión.</h2>
@@ -154,8 +176,8 @@ function App() {
             <div className="trust-copy reveal">
               <h2>Cerca de 20 años<br />resolviendo contigo.</h2>
               <p>
-                En PRINTERCAD reunimos experiencia, conocimiento técnico y atención personalizada
-                para ofrecer soluciones de impresión de gran formato en Mocoa.
+                Desde Mocoa, acompañamos proyectos de arquitectura, ingeniería y construcción con
+                impresión precisa y orientación cercana.
               </p>
               <a className="text-link" href="#contacto">
                 Conversemos sobre tu proyecto <ArrowRight size={18} />
