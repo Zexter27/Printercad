@@ -1,9 +1,9 @@
 import { useMemo, useRef } from 'react'
 import type { MutableRefObject } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
-import { useGLTF, useTexture } from '@react-three/drei'
+import { useGLTF } from '@react-three/drei'
 import * as THREE from 'three'
-import { usePrintedLogoTexture } from './PrintedLogoTexture'
+import { usePrintedPlanTexture } from './PrintedPlanTexture'
 
 const PAPER_WIDTH = 3.4
 const PAPER_MAX_LENGTH = 3.4
@@ -12,14 +12,73 @@ const CURVE_RADIUS = 0.28
 
 type Props = { progress: MutableRefObject<number> }
 
+function noise(seed: number) {
+  const value = Math.sin(seed * 12.9898) * 43758.5453
+  return value - Math.floor(value)
+}
+
+function projectPlanarUV(geometry: THREE.BufferGeometry) {
+  const projected = geometry.index ? geometry.toNonIndexed() : geometry.clone()
+  if (!projected.attributes.normal) projected.computeVertexNormals()
+
+  const positions = projected.attributes.position
+  const uvs = new Float32Array(positions.count * 2)
+  const a = new THREE.Vector3()
+  const b = new THREE.Vector3()
+  const c = new THREE.Vector3()
+  const normal = new THREE.Vector3()
+
+  for (let index = 0; index < positions.count; index += 3) {
+    a.fromBufferAttribute(positions, index)
+    b.fromBufferAttribute(positions, index + 1)
+    c.fromBufferAttribute(positions, index + 2)
+    normal.subVectors(c, b).cross(a.clone().sub(b))
+    const x = Math.abs(normal.x)
+    const y = Math.abs(normal.y)
+    const z = Math.abs(normal.z)
+
+    for (let vertex = index; vertex < index + 3; vertex += 1) {
+      const positionX = positions.getX(vertex)
+      const positionY = positions.getY(vertex)
+      const positionZ = positions.getZ(vertex)
+      const u = x > y && x > z ? positionZ : positionX
+      const v = x > y && x > z ? positionY : y > z ? positionZ : positionY
+      uvs[vertex * 2] = u * 22
+      uvs[vertex * 2 + 1] = v * 22
+    }
+  }
+
+  projected.setAttribute('uv', new THREE.BufferAttribute(uvs, 2))
+  return projected
+}
+
 export function PlotterModel({ progress }: Props) {
   const interactiveGroup = useRef<THREE.Group>(null)
   const roll = useRef<THREE.Group>(null)
   const paper = useRef<THREE.Mesh>(null)
-  const { pointer, size } = useThree()
+  const { pointer, size, gl } = useThree()
   const { scene } = useGLTF('/models/plotter-t250.glb')
-  const logo = useTexture('/logo-print.png')
-  const paperTexture = usePrintedLogoTexture(logo)
+  const paperTexture = usePrintedPlanTexture()
+  const grainTexture = useMemo(() => {
+    const canvas = document.createElement('canvas')
+    canvas.width = canvas.height = 256
+    const context = canvas.getContext('2d')
+    if (!context) throw new Error('No se pudo crear la textura de grano del plotter.')
+
+    const image = context.createImageData(canvas.width, canvas.height)
+    for (let index = 0; index < image.data.length; index += 4) {
+      const value = 90 + noise(index) * 76
+      image.data[index] = value
+      image.data[index + 1] = value
+      image.data[index + 2] = value
+      image.data[index + 3] = 255
+    }
+    context.putImageData(image, 0, 0)
+
+    const texture = new THREE.CanvasTexture(canvas)
+    texture.wrapS = texture.wrapT = THREE.RepeatWrapping
+    return texture
+  }, [])
   const carbonTexture = useMemo(() => {
     const canvas = document.createElement('canvas')
     canvas.width = canvas.height = 128
@@ -43,9 +102,9 @@ export function PlotterModel({ progress }: Props) {
 
     const texture = new THREE.CanvasTexture(canvas)
     texture.wrapS = texture.wrapT = THREE.RepeatWrapping
-    texture.anisotropy = 8
+    texture.anisotropy = gl.capabilities.getMaxAnisotropy()
     return texture
-  }, [])
+  }, [gl])
   const model = useMemo(() => {
     const clone = scene.clone(true)
     clone.traverse((object) => {
@@ -53,6 +112,7 @@ export function PlotterModel({ progress }: Props) {
 
       object.castShadow = true
       object.receiveShadow = true
+      object.geometry = projectPlanarUV(object.geometry)
       const materials = Array.isArray(object.material) ? object.material : [object.material]
       const updatedMaterials = materials.map((material) => {
         const nextMaterial = material.clone()
@@ -60,6 +120,8 @@ export function PlotterModel({ progress }: Props) {
           nextMaterial.metalness = 0
           nextMaterial.roughness = 0.62
           nextMaterial.envMapIntensity = 0.8
+          nextMaterial.bumpMap = grainTexture
+          nextMaterial.bumpScale = 0.006
           nextMaterial.side = THREE.DoubleSide
           if (nextMaterial.color.r + nextMaterial.color.g + nextMaterial.color.b < 0.6) {
             nextMaterial.color.multiplyScalar(0.6)
@@ -74,7 +136,7 @@ export function PlotterModel({ progress }: Props) {
       object.material = Array.isArray(object.material) ? updatedMaterials : updatedMaterials[0]
     })
     return clone
-  }, [carbonTexture, scene])
+  }, [carbonTexture, grainTexture, scene])
 
   const plotterDrop = size.width / size.height < 0.82 ? -2.35 : -0.8
   const reduceMotion = useMemo(
@@ -185,4 +247,3 @@ export function PlotterModel({ progress }: Props) {
 }
 
 useGLTF.preload('/models/plotter-t250.glb')
-useTexture.preload('/logo-print.png')

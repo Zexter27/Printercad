@@ -45,7 +45,7 @@ La galería usa las fotografías actuales de `public/gallery/`:
 ## Logotipo original
 
 El logotipo original está en `public/logo.png` y se usa en el navbar flotante y el footer. El componente `Brand` de `src/App.tsx` lo muestra conservando sus proporciones.
-La textura del papel impreso usa el PNG transparente extraído de la referencia, disponible en `public/logo-print.png`.
+La textura del plano arquitectónico impreso en el modelo 3D se genera en `src/components/Three/PrintedPlanTexture.ts`.
 
 ## Modelo 3D y animación
 
