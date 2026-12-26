@@ -47,6 +47,10 @@ La galería usa las fotografías actuales de `public/gallery/`:
 El logotipo original está en `public/logo.png` y se usa en el navbar flotante. El footer usa la versión clara de `public/logo-footer.png`; el componente `Brand` de `src/App.tsx` conserva las proporciones de cada imagen.
 La textura del plano arquitectónico impreso en el modelo 3D se genera en `src/components/Three/PrintedPlanTexture.ts`.
 
+## Vista previa al compartir
+
+Open Graph y Twitter Cards se configuran en `index.html`. La imagen `public/og-printercad.jpg` está optimizada en formato 1200 × 630; si cambia el dominio de producción, actualiza también las URL canónicas y sociales del documento.
+
 ## Modelo 3D y animación
 
 El GLB local en `public/models/plotter-t250.glb` se carga de forma diferida en el Hero.
