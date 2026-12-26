@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import type { MutableRefObject } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { useGLTF } from '@react-three/drei'
@@ -22,7 +22,17 @@ const CMYK_STRIPES = [
   { color: '#050505', x: 2.26 },
 ]
 
-type Props = { progress: MutableRefObject<number> }
+type Props = {
+  progress: MutableRefObject<number>
+  onPaperHover: (hovering: boolean) => void
+}
+
+type FallingSheet = {
+  mesh: THREE.Mesh
+  elapsed: number
+  velocity: number
+  direction: number
+}
 
 function noise(seed: number) {
   const value = Math.sin(seed * 12.9898) * 43758.5453
@@ -64,10 +74,14 @@ function projectPlanarUV(geometry: THREE.BufferGeometry) {
   return projected
 }
 
-export function PlotterModel({ progress }: Props) {
+export function PlotterModel({ progress, onPaperHover }: Props) {
   const interactiveGroup = useRef<THREE.Group>(null)
   const roll = useRef<THREE.Group>(null)
   const paper = useRef<THREE.Mesh>(null)
+  const fallingSheets = useRef<FallingSheet[]>([])
+  const output = useRef(1)
+  const pointerOverPaper = useRef(false)
+  const nextCutDirection = useRef(-1)
   const { pointer, size, gl } = useThree()
   const { scene } = useGLTF('/models/plotter-t250.glb')
   const paperTexture = usePrintedPlanTexture()
@@ -191,17 +205,94 @@ export function PlotterModel({ progress }: Props) {
     [paperTexture],
   )
 
+  const cutPrintedSheet = (force: boolean) => {
+    if (
+      !paper.current
+      || output.current < 1
+      || progress.current <= 0.15
+      || (!force && pointerOverPaper.current)
+    ) {
+      return
+    }
+
+    const geometry = paper.current.geometry.clone()
+    geometry.computeBoundingBox()
+    const center = new THREE.Vector3()
+    geometry.boundingBox?.getCenter(center)
+    geometry.translate(-center.x, -center.y, -center.z)
+    geometry.computeBoundingSphere()
+
+    const material = paperMaterial.clone()
+    material.transparent = true
+    material.depthWrite = false
+
+    const sheet = new THREE.Mesh(geometry, material)
+    sheet.position.copy(center)
+    sheet.frustumCulled = false
+    interactiveGroup.current?.add(sheet)
+    fallingSheets.current.push({
+      mesh: sheet,
+      elapsed: 0,
+      velocity: 0,
+      direction: nextCutDirection.current,
+    })
+    nextCutDirection.current *= -1
+    output.current = 0
+  }
+
+  useEffect(() => {
+    const sheets = fallingSheets.current
+    return () => {
+      sheets.forEach(({ mesh }) => {
+        mesh.parent?.remove(mesh)
+        mesh.geometry.dispose()
+        const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material]
+        materials.forEach((material) => material.dispose())
+      })
+      sheets.length = 0
+    }
+  }, [])
+
   useFrame((state, delta) => {
     const amount = progress.current
+    const elapsedDelta = Math.min(delta, 0.05)
     if (interactiveGroup.current && !reduceMotion) {
       interactiveGroup.current.rotation.y += (pointer.x * 0.3 - interactiveGroup.current.rotation.y) * 0.06
       interactiveGroup.current.rotation.x += (pointer.y * 0.1 - interactiveGroup.current.rotation.x) * 0.06
       interactiveGroup.current.position.y = plotterDrop + Math.sin(state.clock.elapsedTime * 1.2) * 0.04
     }
     if (roll.current && !reduceMotion) roll.current.rotation.x -= delta * amount * 2.2
+
+    for (let index = fallingSheets.current.length - 1; index >= 0; index -= 1) {
+      const falling = fallingSheets.current[index]
+      falling.elapsed += elapsedDelta
+      falling.velocity += 7 * elapsedDelta
+      falling.mesh.position.y -= falling.velocity * elapsedDelta
+      falling.mesh.position.z += 0.5 * elapsedDelta
+      falling.mesh.position.x += Math.sin(falling.elapsed * 5) * 0.6 * elapsedDelta * falling.direction
+      falling.mesh.rotation.z += 0.35 * elapsedDelta * falling.direction
+      falling.mesh.rotation.x -= 0.9 * elapsedDelta
+      const material = falling.mesh.material
+      if (material instanceof THREE.MeshBasicMaterial) {
+        material.opacity = Math.min(1, Math.max(0, (1.5 - falling.elapsed) * 2))
+      }
+
+      if (falling.elapsed > 1.5) {
+        interactiveGroup.current?.remove(falling.mesh)
+        falling.mesh.geometry.dispose()
+        const materials = Array.isArray(falling.mesh.material) ? falling.mesh.material : [falling.mesh.material]
+        materials.forEach((item) => item.dispose())
+        fallingSheets.current.splice(index, 1)
+      }
+    }
+
+    if (fallingSheets.current.length === 0 && output.current < 1) {
+      output.current = Math.min(1, output.current + elapsedDelta / 1.4)
+    }
+
     if (!paper.current) return
 
-    const length = 0.15 + amount * (PAPER_MAX_LENGTH - 0.15)
+    const length = 0.15 + amount * output.current * (PAPER_MAX_LENGTH - 0.15)
     const geometry = paper.current.geometry
     const positions = geometry.attributes.position as THREE.BufferAttribute
     const uvs = geometry.attributes.uv as THREE.BufferAttribute
@@ -230,6 +321,7 @@ export function PlotterModel({ progress }: Props) {
     positions.needsUpdate = true
     uvs.needsUpdate = true
     colors.needsUpdate = true
+    geometry.boundingSphere = null
     geometry.computeVertexNormals()
   })
 
@@ -265,6 +357,23 @@ export function PlotterModel({ progress }: Props) {
         castShadow
         receiveShadow
         frustumCulled={false}
+        onPointerEnter={(event) => {
+          event.stopPropagation()
+          if (event.pointerType === 'mouse' && !pointerOverPaper.current) {
+            cutPrintedSheet(false)
+          }
+          pointerOverPaper.current = true
+          onPaperHover(true)
+        }}
+        onPointerLeave={(event) => {
+          event.stopPropagation()
+          pointerOverPaper.current = false
+          onPaperHover(false)
+        }}
+        onClick={(event) => {
+          event.stopPropagation()
+          cutPrintedSheet(true)
+        }}
       />
     </group>
   )

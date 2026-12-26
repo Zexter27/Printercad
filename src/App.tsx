@@ -26,10 +26,14 @@ const navItems = [
   ['Nosotros', 'nosotros'],
 ] as const
 
-const formatTopics = [
-  'Tamaños de impresión',
-  'Escalas disponibles',
-  'Precios y cotizaciones',
+const printFormats = [
+  { name: 'A1', size: '59,4 × 84,1 cm', className: 'format-a1' },
+  { name: 'A3', size: '29,7 × 42 cm', className: 'format-a3' },
+  { name: 'A5', size: '14,8 × 21 cm', className: 'format-a5' },
+  { name: 'A7', size: '7,4 × 10,5 cm', className: 'format-a7' },
+  { name: 'A6', size: '10,5 × 14,8 cm', className: 'format-a6' },
+  { name: 'A4', size: '21 × 29,7 cm', className: 'format-a4' },
+  { name: 'A2', size: '42 × 59,4 cm', className: 'format-a2' },
 ]
 
 const galleryItems = [
@@ -51,7 +55,7 @@ const copyrightYear = new Date().getFullYear()
 function Brand({ footer = false }: { footer?: boolean }) {
   return (
     <a className={`brand ${footer ? 'brand-footer' : ''}`} href="#inicio" aria-label="PRINTERCAD - Inicio">
-      <img src="/logo.png" alt="PRINTERCAD" />
+      <img src={footer ? '/logo-footer.png' : '/logo.png'} alt="PRINTERCAD" />
     </a>
   )
 }
@@ -82,8 +86,6 @@ function App() {
 
     return () => context.revert()
   }, [])
-
-  const serviceLoop = [...services, ...services]
 
   return (
     <>
@@ -127,12 +129,13 @@ function App() {
 
         <section className="section services-section" id="servicios">
           <div className="section-heading reveal">
-            <h2>Nuestros servicios</h2>
+            <h2>Servicios de impresión</h2>
+            <p>Soluciones claras para tus planos, documentos técnicos y proyectos.</p>
           </div>
-          <div className="service-marquee" aria-label="Servicios PRINTERCAD">
+          <div className="services-scroller" role="region" aria-label="Servicios PRINTERCAD. Desplázate horizontalmente." tabIndex={0}>
             <div className="service-track">
-              {serviceLoop.map(([name, description], index) => (
-                <article className="service-card" key={`${name}-${index}`} aria-hidden={index >= services.length}>
+              {services.map(([name, description]) => (
+                <article className="service-card" key={name}>
                   <h3>{name}</h3>
                   <p>{description}</p>
                 </article>
@@ -144,15 +147,46 @@ function App() {
         <section className="section formats-section" id="formatos">
           <div className="formats-content">
             <div className="section-heading formats-heading reveal">
-              <h2>Formatos, escalas y precios</h2>
+              <h2>Nuestros formatos</h2>
             </div>
-            <div className="format-cards">
-              {formatTopics.map((topic) => (
-                <article className="format-card reveal" key={topic}>
-                  <span>Próximamente</span>
-                  <h3>{topic}</h3>
+            <div className="format-board reveal">
+              <article className="format-tile format-pliego">
+                <div className="format-paper format-paper-pliego">
+                  <div className="format-tile-copy">
+                    <h3>Pliego</h3>
+                    <span className="format-size-pill">91 × 61 cm</span>
+                  </div>
+                  <img className="format-rolls" src="/plans-rolls.jpeg" alt="" aria-hidden="true" />
+                </div>
+              </article>
+              <div className="format-bento">
+                {printFormats.map(({ name, size, className }) => (
+                  <article className={`format-tile ${className}`} key={name}>
+                    <div className={`format-paper format-paper-${name.toLowerCase()}`}>
+                      <h3>{name}</h3>
+                      <span className="format-dimensions">{size}</span>
+                    </div>
+                  </article>
+                ))}
+                <article className="format-tile format-medium-pliego">
+                  <div className="format-paper format-paper-medium-pliego">
+                    <div className="format-tile-copy">
+                      <h3>Medio Pliego</h3>
+                      <span className="format-size-pill">70 × 50 cm</span>
+                    </div>
+                    <img className="format-rolls" src="/plans-rolls.jpeg" alt="" aria-hidden="true" />
+                  </div>
                 </article>
-              ))}
+              </div>
+            </div>
+            <div className="format-quote reveal">
+              <div>
+                <span>Precios y cotizaciones</span>
+                <p>El valor depende del formato y las características de tu impresión.</p>
+              </div>
+              <a className="text-link format-quote-link" href={business.whatsappUrl} target="_blank" rel="noreferrer">
+                Solicitar cotización <ArrowRight size={18} />
+              </a>
             </div>
           </div>
         </section>

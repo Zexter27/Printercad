@@ -61,8 +61,8 @@ export function ScrollCanvas() {
           <p className="hero-description">
             Planos e ideas impresos con precisión para arquitectura, ingeniería y diseño.
           </p>
-          <a className="button button-primary" href="#contacto">
-            Cuéntanos qué necesitas <ArrowRight size={17} />
+          <a className="button button-primary" href="#servicios">
+            Conoce nuestros servicios <ArrowRight size={17} />
           </a>
         </div>
 

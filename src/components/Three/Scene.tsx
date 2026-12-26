@@ -1,5 +1,5 @@
 import { Canvas, useThree } from '@react-three/fiber'
-import { Suspense, useEffect, useMemo } from 'react'
+import { Suspense, useEffect, useMemo, useState } from 'react'
 import type { MutableRefObject } from 'react'
 import * as THREE from 'three'
 import { PlotterModel } from './PlotterModel'
@@ -59,8 +59,11 @@ function StudioEnvironment() {
 }
 
 export function Scene({ progress }: { progress: MutableRefObject<number> }) {
+  const [paperHovered, setPaperHovered] = useState(false)
+
   return (
     <Canvas
+      className={paperHovered ? 'paper-hovered' : undefined}
       dpr={[1, 1.5]}
       shadows="percentage"
       camera={{ position: [2.4, 1.14, 9.5], fov: 35, near: 0.1, far: 100 }}
@@ -84,7 +87,7 @@ export function Scene({ progress }: { progress: MutableRefObject<number> }) {
       />
       <directionalLight position={[-5, 3, -4]} color="#9fd8ff" intensity={0.8} />
       <Suspense fallback={null}>
-        <PlotterModel progress={progress} />
+        <PlotterModel progress={progress} onPaperHover={setPaperHovered} />
       </Suspense>
     </Canvas>
   )

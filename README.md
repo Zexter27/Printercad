@@ -44,10 +44,12 @@ La galería usa las fotografías actuales de `public/gallery/`:
 
 ## Logotipo original
 
-El logotipo original está en `public/logo.png` y se usa en el navbar flotante y el footer. El componente `Brand` de `src/App.tsx` lo muestra conservando sus proporciones.
+El logotipo original está en `public/logo.png` y se usa en el navbar flotante. El footer usa la versión clara de `public/logo-footer.png`; el componente `Brand` de `src/App.tsx` conserva las proporciones de cada imagen.
 La textura del plano arquitectónico impreso en el modelo 3D se genera en `src/components/Three/PrintedPlanTexture.ts`.
 
 ## Modelo 3D y animación
 
 El GLB local en `public/models/plotter-t250.glb` se carga de forma diferida en el Hero.
-El progreso del papel y el movimiento del rollo responden al scroll mediante GSAP ScrollTrigger. El plotter reacciona al puntero en escritorio y queda al lado del texto del Hero; en móvil se mantiene debajo del titular. La malla técnica del fondo también acompaña el movimiento del puntero, y el frontal del plotter incluye franjas CMYK.
+El progreso del papel y el movimiento del rollo responden al scroll mediante GSAP ScrollTrigger, con un recorrido más corto en móvil. La hoja impresa se puede cortar al pasar el cursor o tocarla: cae y se imprime otra automáticamente. El plotter reacciona al puntero en escritorio y queda al lado del texto del Hero; en móvil se mantiene debajo del titular. La malla técnica del fondo también acompaña el movimiento del puntero, y el frontal del plotter incluye franjas CMYK.
+
+Los servicios se presentan una sola vez en una lista horizontal desplazable, finita y con ajuste de desplazamiento por tarjeta. La sección de formatos muestra un mosaico compacto con la disposición de referencia, las dimensiones de Pliego, Medio Pliego y los tamaños A1–A7, una fotografía tenue de planos y un enlace para solicitar cotización por WhatsApp.
