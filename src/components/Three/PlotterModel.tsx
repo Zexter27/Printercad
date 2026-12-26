@@ -9,6 +9,18 @@ const PAPER_WIDTH = 3.4
 const PAPER_MAX_LENGTH = 3.4
 const PAPER_SEGMENTS = 60
 const CURVE_RADIUS = 0.28
+const CMYK_STRIPE_SHAPE = new THREE.Shape()
+CMYK_STRIPE_SHAPE.moveTo(0, 0)
+CMYK_STRIPE_SHAPE.lineTo(0.08, 0)
+CMYK_STRIPE_SHAPE.lineTo(0.08, 0.24)
+CMYK_STRIPE_SHAPE.lineTo(0, 0.24)
+CMYK_STRIPE_SHAPE.closePath()
+const CMYK_STRIPES = [
+  { color: '#00aeef', x: 1.9 },
+  { color: '#ec008c', x: 2.02 },
+  { color: '#ffe000', x: 2.14 },
+  { color: '#050505', x: 2.26 },
+]
 
 type Props = { progress: MutableRefObject<number> }
 
@@ -224,6 +236,18 @@ export function PlotterModel({ progress }: Props) {
   return (
     <group ref={interactiveGroup} position={[0, plotterDrop, 0]}>
       <primitive object={model} scale={5.6} position={[-2.8224, 0.356, 0.8936]} />
+      {CMYK_STRIPES.map(({ color, x }, index) => (
+        <mesh key={color} position={[x, 1.21, index === 3 ? 0.592 : 0.591]}>
+          <shapeGeometry args={[CMYK_STRIPE_SHAPE]} />
+          <meshBasicMaterial color={index === 3 ? '#666' : color} toneMapped={false} />
+          {index === 3 && (
+            <mesh position={[0.003, 0.005, 0.001]} scale={[0.925, 0.925, 1]}>
+              <shapeGeometry args={[CMYK_STRIPE_SHAPE]} />
+              <meshBasicMaterial color={color} toneMapped={false} />
+            </mesh>
+          )}
+        </mesh>
+      ))}
       <group ref={roll} position={[0, 1.12, -1.42]} rotation={[0, 0, Math.PI / 2]}>
         <mesh castShadow>
           <cylinderGeometry args={[0.14, 0.14, 3.8, 36]} />

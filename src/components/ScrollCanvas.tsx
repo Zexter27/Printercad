@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useRef } from 'react'
+import type { PointerEvent } from 'react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { ArrowDown, ArrowRight } from 'lucide-react'
@@ -9,6 +10,9 @@ gsap.registerPlugin(ScrollTrigger)
 
 export function ScrollCanvas() {
   const sectionRef = useRef<HTMLElement>(null)
+  const reduceMotion = useRef(
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+  )
   const progress = useRef(
     window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 0,
   )
@@ -31,9 +35,27 @@ export function ScrollCanvas() {
     return () => trigger.kill()
   }, [])
 
+  const moveBackgroundGrid = (event: PointerEvent<HTMLDivElement>) => {
+    if (reduceMotion.current) return
+    const bounds = event.currentTarget.getBoundingClientRect()
+    const x = ((event.clientX - bounds.left) / bounds.width) * 2 - 1
+    const y = ((event.clientY - bounds.top) / bounds.height) * 2 - 1
+    event.currentTarget.style.setProperty('--mesh-x', `${-x * 14}px`)
+    event.currentTarget.style.setProperty('--mesh-y', `${-y * 10}px`)
+  }
+
+  const resetBackgroundGrid = (event: PointerEvent<HTMLDivElement>) => {
+    event.currentTarget.style.setProperty('--mesh-x', '0px')
+    event.currentTarget.style.setProperty('--mesh-y', '0px')
+  }
+
   return (
     <section className="hero-scroll" ref={sectionRef} aria-label="Plotter interactivo PRINTERCAD">
-      <div className="hero-sticky">
+      <div
+        className="hero-sticky"
+        onPointerMove={moveBackgroundGrid}
+        onPointerLeave={resetBackgroundGrid}
+      >
         <div className="hero-copy">
           <h1>Impresión de gran formato.<br /><span>Precisión en cada línea.</span></h1>
           <p className="hero-description">

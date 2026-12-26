@@ -50,4 +50,4 @@ La textura del plano arquitectónico impreso en el modelo 3D se genera en `src/c
 ## Modelo 3D y animación
 
 El GLB local en `public/models/plotter-t250.glb` se carga de forma diferida en el Hero.
-El progreso del papel y el movimiento del rollo responden al scroll mediante GSAP ScrollTrigger. El plotter reacciona al puntero en escritorio y queda al lado del texto del Hero; en móvil se mantiene debajo del titular.
+El progreso del papel y el movimiento del rollo responden al scroll mediante GSAP ScrollTrigger. El plotter reacciona al puntero en escritorio y queda al lado del texto del Hero; en móvil se mantiene debajo del titular. La malla técnica del fondo también acompaña el movimiento del puntero, y el frontal del plotter incluye franjas CMYK.
